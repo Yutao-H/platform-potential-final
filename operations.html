@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operations &amp; load — Clarify</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-page="operations">
+<div id="chrome"></div>
+
+<main id="main" class="section">
+  <div class="wrap">
+    <p class="eyebrow">Steward view · operations &amp; load</p>
+    <h1>Can the system carry the load?</h1>
+    <p class="muted reading">A clarification service only helps if it answers people in time. This dashboard
+      reads the live governed store and turns it into the numbers a steward actually plans against:
+      backlog depth, reviewer capacity, time-to-clarification, throughput and SLA performance. Use the
+      load controls to push the system to volume and watch each measure respond.</p>
+
+    <!-- LOAD CONTROLS -->
+    <div class="card" style="margin:22px 0;">
+      <h3>Load simulation</h3>
+      <p class="muted">Generate synthetic requests to observe the system under realistic volume, then
+        simulate reviewers clearing the backlog. Every action is written to the audit log as a simulation.</p>
+      <div class="opsbar">
+        <button class="btn sm" data-gen="10">+ 10 requests</button>
+        <button class="btn sm" data-gen="25">+ 25 requests</button>
+        <button class="btn sm" data-gen="50">+ 50 requests</button>
+        <span style="width:14px;"></span>
+        <button class="btn secondary sm" data-proc="5">Process 5</button>
+        <button class="btn secondary sm" data-proc="20">Process 20</button>
+        <span style="flex:1;"></span>
+        <button class="btn ghost sm" id="resetOps">Reset to demo data</button>
+      </div>
+    </div>
+
+    <!-- HEADLINE METRICS -->
+    <div class="grid-4" id="tiles" style="margin-bottom:22px;"></div>
+
+    <div class="grid-2" style="align-items:start;">
+      <!-- CAPACITY -->
+      <div class="card">
+        <h3>Reviewer capacity</h3>
+        <p class="muted" id="capText"></p>
+        <div class="meter" id="capMeter"><span style="width:0%"></span></div>
+        <div class="muted" style="font-size:.8rem;" id="capNote"></div>
+        <h4 style="margin-top:20px;">Current reviewer workload</h4>
+        <div class="bars" id="revLoad"></div>
+      </div>
+
+      <!-- PRIORITY MIX -->
+      <div class="card">
+        <h3>Backlog by priority</h3>
+        <p class="muted">Triage assigns a service-level target: urgent 6h, priority 24h, routine 72h.</p>
+        <div class="bars" id="prioBars" style="margin-top:10px;"></div>
+        <h4 style="margin-top:20px;">By topic</h4>
+        <div class="bars" id="catBars"></div>
+      </div>
+    </div>
+
+    <!-- SLA TABLE -->
+    <div class="card" style="margin-top:22px;">
+      <h3>Service-level performance</h3>
+      <p class="muted">Open requests sorted by how close they are to (or past) their SLA target. This is the
+        queue a steward escalates from.</p>
+      <div style="overflow:auto;">
+        <table class="matrix" id="slaTable"></table>
+      </div>
+    </div>
+
+    <div class="notice" style="margin-top:22px;">
+      <b>Why this answers the "load" question.</b> A single static page tells you nothing about whether a
+      service can keep its promises at volume. By modelling priority, SLA, capacity and throughput over a
+      real request store, the prototype demonstrates the intervention as an <em>operable system</em> — one a
+      community team could actually staff and run — not just a screen.
+    </div>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap"><span>Clarify · operations &amp; load</span><span>Simulated data for demonstration only.</span></div>
+</footer>
+
+<script src="assets/app.js"></script>
+<script src="assets/chrome.js"></script>
+<script>
+function hrs(ms){ return (ms/36e5); }
+function fmtDur(ms){ const h=hrs(ms); if(h<1) return Math.round(ms/6e4)+"m"; if(h<48) return h.toFixed(1)+"h"; return (h/24).toFixed(1)+"d"; }
+
+function render(){
+  const m = Clarify.metrics();
+
+  // tiles
+  const tiles = [
+    {n:m.backlog, l:"Awaiting review", sub:m.oldestBacklogAge?("oldest "+fmtDur(m.oldestBacklogAge)):"—"},
+    {n:m.inReview, l:"In review", sub:m.reviewers+" active reviewers"},
+    {n:m.publishedLast24h, l:"Published · 24h", sub:m.publishedLast7d+" in last 7 days"},
+    {n:m.medianTTC?fmtDur(m.medianTTC):"—", l:"Median time-to-clarify", sub:"submit → published"},
+    {n:m.slaBreaches, l:"SLA breaches", sub:"open & past target", cls:m.slaBreaches?"alert":"good"},
+    {n:m.atRisk, l:"At risk (<6h)", sub:"approaching target", cls:m.atRisk?"":"good"},
+    {n:m.dailyCapacity, l:"Daily capacity", sub:m.reviewers+" × "+m.capacityPer+" cards"},
+    {n:m.utilisation+"%", l:"Load vs capacity", sub:m.utilisation>100?"over capacity":"within capacity", cls:m.utilisation>100?"alert":"good"}
+  ];
+  document.getElementById("tiles").innerHTML = tiles.map(t=>
+    `<div class="metric ${t.cls||''}"><div class="n">${t.n}</div><div class="l">${t.l}</div><div class="sub muted">${t.sub}</div></div>`).join("");
+
+  // capacity meter
+  const cap = document.getElementById("capMeter");
+  const over = m.utilisation>100;
+  cap.classList.toggle("over", over);
+  cap.querySelector("span").style.width = Math.min(100,m.utilisation)+"%";
+  document.getElementById("capText").innerHTML =
+    `Open load: <b>${m.backlog+m.inReview}</b> requests · daily clearing capacity: <b>${m.dailyCapacity}</b>.`;
+  document.getElementById("capNote").textContent = over
+    ? "Over capacity — a steward would recruit/roster more reviewers or widen SLA targets."
+    : "Within capacity — current roster can clear today's open load.";
+
+  // reviewer workload bars
+  const load = Clarify.reviewerLoad();
+  const maxLoad = Math.max(1, ...Object.values(load));
+  const lr = Object.entries(load);
+  document.getElementById("revLoad").innerHTML = lr.length ? lr.map(([r,n])=>
+    `<div class="bar-row"><span>${r}</span><div class="bar"><span style="width:${n/maxLoad*100}%"></span></div><b>${n}</b></div>`).join("")
+    : `<p class="muted">No requests currently claimed.</p>`;
+
+  // priority bars
+  const maxP = Math.max(1, ...m.byPriority.map(x=>x.n));
+  document.getElementById("prioBars").innerHTML = m.byPriority.map(x=>
+    `<div class="bar-row"><span class="prio ${x.p}">${x.p}</span><div class="bar"><span class="${x.p}" style="width:${x.n/maxP*100}%"></span></div><b>${x.n}</b></div>`).join("");
+
+  // category bars
+  const cats = Object.entries(m.byCategory).sort((a,b)=>b[1]-a[1]);
+  const maxC = Math.max(1, ...cats.map(c=>c[1]));
+  document.getElementById("catBars").innerHTML = cats.map(([c,n])=>
+    `<div class="bar-row"><span>${c.replace('_',' ')}</span><div class="bar"><span style="width:${n/maxC*100}%"></span></div><b>${n}</b></div>`).join("");
+
+  // SLA table (top 8 open by SLA proximity)
+  const q = Clarify.queue({filter:"all", sort:"sla", pageSize:8});
+  const now = Date.now();
+  document.getElementById("slaTable").innerHTML =
+    `<thead><tr><th>Request</th><th>Priority</th><th>Topic</th><th>Status</th><th>SLA</th></tr></thead><tbody>` +
+    (q.items.length ? q.items.map(r=>{
+      const left = r.slaDueAt - now;
+      const cls = left<0?"breach":(left<6*36e5?"risk":"ok");
+      const txt = left<0?("breached by "+fmtDur(-left)):("due in "+fmtDur(left));
+      return `<tr><td>${r.id}</td><td><span class="prio ${r.priority}">${r.priority}</span></td>
+        <td>${r.category.replace('_',' ')}</td><td>${r.status==='in_review'?'in review':'awaiting'}</td>
+        <td class="sla ${cls}">${txt}</td></tr>`;
+    }).join("") : `<tr><td colspan="5" class="muted">No open requests.</td></tr>`) + `</tbody>`;
+}
+
+document.querySelectorAll("[data-gen]").forEach(b=>b.addEventListener("click",()=>{ Clarify.seedMany(+b.dataset.gen); render(); toast("Generated "+b.dataset.gen+" requests"); }));
+document.querySelectorAll("[data-proc]").forEach(b=>b.addEventListener("click",()=>{ const d=Clarify.autoProcess(+b.dataset.proc); render(); toast("Processed "+d+" request(s)"); }));
+document.getElementById("resetOps").addEventListener("click",()=>{ if(confirm("Reset to the two demo requests?")){ localStorage.removeItem("clarify.requests.v2"); Clarify.clearLog(); Clarify.seedIfEmpty(); render(); toast("Reset to demo data"); }});
+
+render();
+</script>
+</body>
+</html>

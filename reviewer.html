@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reviewer workspace — Clarify</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-page="reviewer">
+<div id="chrome"></div>
+
+<main id="main" class="section">
+  <div class="wrap">
+    <p class="eyebrow" style="color:var(--cue-commercial)">RESTRICTED ROLE · trained volunteer reviewers only</p>
+    <h1>Reviewer workspace</h1>
+    <p class="muted reading">You see the evidence and the user's note, but <b>not</b> the contact identity by default
+      (role-based visibility). AI offers a neutral summary draft only — <b>you confirm, rewrite and approve every word.</b>
+      You are not ruling a claim true or false; you are helping the user see the cues.</p>
+
+    <div class="rev-grid" style="margin-top:24px;">
+      <aside>
+        <h3>Queue</h3>
+        <div class="filters" id="filters">
+          <button class="chip active" data-f="all">All</button>
+          <button class="chip" data-f="submitted">Unclaimed</button>
+          <button class="chip" data-f="in_review">In review</button>
+        </div>
+        <div class="opsbar" style="margin-bottom:12px;">
+          <label class="searchbox">🔍<input type="text" id="qsearch" placeholder="Search queue" aria-label="Search queue"></label>
+          <select id="qsort" aria-label="Sort queue" style="width:auto; padding:8px 12px;">
+            <option value="priority">Priority + age</option>
+            <option value="sla">SLA due</option>
+            <option value="age">Oldest first</option>
+          </select>
+        </div>
+        <div class="queue" id="queue"></div>
+        <div class="pager" id="pager"></div>
+        <h3 style="margin-top:24px;">Recent audit events</h3>
+        <div class="log" id="miniLog" aria-label="Audit log"></div>
+      </aside>
+
+      <section id="ws">
+        <div class="card center muted">Select a request from the queue to begin.</div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script src="assets/app.js"></script>
+<script src="assets/chrome.js"></script>
+<script>
+const REVIEWER = "Reviewer #R-14";
+let activeId=null, filter="all", search="", sort="priority", page=0;
+
+function slaText(r){
+  const left = r.slaDueAt - Date.now();
+  const cls = left<0?"breach":(left<6*36e5?"risk":"ok");
+  const txt = left<0?("SLA breached "+fmtDur(-left)+" ago"):("SLA due in "+fmtDur(left));
+  return `<span class="sla ${cls}">${txt}</span>`;
+}
+function fmtDur(ms){ const h=ms/36e5; if(h<1) return Math.round(ms/6e4)+"m"; if(h<48) return h.toFixed(1)+"h"; return (h/24).toFixed(1)+"d"; }
+
+function renderMiniLog(){
+  document.getElementById("miniLog").innerHTML = Clarify.logs().slice(0,12).map(e=>
+    `<div><span class="t">${fmtTime(e.at)}</span> <span class="ev">${e.event}</span> ${e.ref}</div>`).join("") || "<div>No events yet.</div>";
+}
+
+function renderQueue(){
+  const res = Clarify.queue({ search, filter, sort, page, pageSize:8 });
+  const done = Clarify.all().filter(r=>r.status==='ready').length;
+  const q=document.getElementById("queue");
+  q.innerHTML = (res.items.length?res.items.map(r=>`
+    <button data-id="${r.id}" class="${r.id===activeId?'active':''}">
+      <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+        <b>${r.id}</b><span class="prio ${r.priority}">${r.priority}</span>
+      </div>
+      <div class="muted" style="font-size:.82rem;">${r.evidenceType==='link'?'🔗 link':'📷 screenshot'} · ${r.category.replace('_',' ')}</div>
+      <div style="margin-top:6px; display:flex; justify-content:space-between; gap:8px; align-items:center;">
+        <span class="status-tag ${r.status==='in_review'?'st-review':'st-submitted'}">${r.status==='in_review'?'In review':'Unclaimed'}</span>
+        ${slaText(r)}
+      </div>
+    </button>`).join(""):`<p class="muted">No matching requests.</p>`);
+  q.querySelectorAll("[data-id]").forEach(b=>b.addEventListener("click",()=>openReq(b.dataset.id)));
+
+  document.getElementById("pager").innerHTML = res.pages>1
+    ? `<button class="btn ghost sm" ${page<=0?'disabled':''} id="prevP">← Prev</button>
+       <span class="muted" style="font-size:.82rem;">Page ${res.page+1} / ${res.pages} · ${res.total} open</span>
+       <button class="btn ghost sm" ${page>=res.pages-1?'disabled':''} id="nextP">Next →</button>`
+    : `<span class="muted" style="font-size:.82rem;">${res.total} open request(s)${done?` · ${done} published`:''}</span>`;
+  const pv=document.getElementById("prevP"), nx=document.getElementById("nextP");
+  if(pv) pv.addEventListener("click",()=>{page--;renderQueue();});
+  if(nx) nx.addEventListener("click",()=>{page++;renderQueue();});
+  renderMiniLog();
+}
+
+function cueInput(id,label,hint){ return `<div class="field"><label for="c-${id}">${label}</label><p class="hint">${hint}</p>
+  <textarea id="c-${id}" data-cue="${id}"></textarea><div class="lint" id="lint-${id}"></div></div>`; }
+
+function openReq(id){
+  activeId=id;
+  let r=Clarify.get(id); if(!r) return;
+  if(r.status==='submitted') r=Clarify.claim(id, REVIEWER);
+  renderQueue();
+
+  document.getElementById("ws").innerHTML = `
+  <div class="card stack">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <h2 style="margin:0;">Review ${r.id}</h2>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span class="prio ${r.priority}">${r.priority}</span>
+        ${slaText(r)}
+        <span class="status-tag st-review">In review</span>
+        <button class="btn ghost sm" id="releaseBtn">Release to queue</button>
+      </div>
+    </div>
+
+    <div>
+      <h3>1 · Evidence</h3>
+      <div class="evidence">${r.evidenceType==='link'?'🔗 Douyin link: '+escapeHtml(r.evidenceValue):'📷 Screenshot file: '+escapeHtml(r.evidenceValue)}</div>
+      <div class="tag-row" style="margin-top:8px;"><span class="pill muted">${r.category.replace('_',' ')}</span>${r.helperSubmitted?'<span class="pill muted">helper-submitted</span>':''}</div>
+      ${r.description?`<p style="margin-top:10px;">User note: “${escapeHtml(r.description)}”</p>`:'<p class="muted" style="margin-top:10px;">No note provided.</p>'}
+    </div>
+
+    <div>
+      <h3>2 · Contact identity</h3>
+      <p>Name field: <span class="redacted">${escapeHtml(r.contactName)}</span> <span class="muted">(redacted by role-based visibility)</span></p>
+      ${r.followUpOk
+        ? `<button class="btn secondary sm" id="revealBtn">Reveal identity for follow-up (logged)</button>`
+        : `<p class="muted" style="font-size:.85rem;">User did not consent to follow-up — identity cannot be revealed.</p>`}
+      <p id="revealOut" class="muted" style="margin-top:8px;"></p>
+    </div>
+
+    <div>
+      <h3>3 · Anomaly handling</h3>
+      <p class="hint">If the evidence is unusable, flag it. The published card will tell the user what to do next.</p>
+      <div class="chips">
+        <button class="chip" data-anom="broken_link">Link broken / expired</button>
+        <button class="chip" data-anom="partial_evidence">Screenshot incomplete</button>
+        <button class="chip" data-anom="needs_clinician">Needs a real clinician</button>
+      </div>
+      <p id="anomOut" class="muted" style="margin-top:8px;">${r.anomaly?'Currently flagged: '+r.anomaly:''}</p>
+    </div>
+
+    <div>
+      <h3>4 · AI summary assist</h3>
+      <div class="ai-draft"><div class="tag">⚠ AI draft · unverified · not a verdict — confirm every cue before publishing</div>
+        <p style="margin:8px 0 0;">${escapeHtml(Clarify.aiDraftSummary(r))}</p></div>
+    </div>
+
+    <div>
+      <h3>5 · Compose the five cues</h3>
+      <p class="muted">Plain, respectful, no shaming. Never write “true” or “false”. The lint check below blocks verdict language.</p>
+      ${cueInput('source','Source cues','Who posted it · any real credential · can the source be checked')}
+      ${cueInput('commercial','Commercial cues','Is the clip selling or linking to a product')}
+      ${cueInput('authority','Authority packaging','White coats, institutional backdrops, “expert” captions')}
+      ${cueInput('uncertainty','Uncertainty','What lacks reliable evidence · any safety risk')}
+      ${cueInput('next','Safer next step','Concrete, low-effort, low-risk action for the user')}
+    </div>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button class="btn" id="publishBtn">Publish card →</button>
+      <button class="btn secondary" id="prefillBtn">Prefill from AI draft</button>
+    </div>
+  </div>`;
+
+  document.getElementById("releaseBtn").addEventListener("click",()=>{ Clarify.release(r.id); activeId=null; renderQueue();
+    document.getElementById("ws").innerHTML = `<div class="card center muted">Released. Select another request.</div>`; toast("Released to queue"); });
+
+  if(r.followUpOk) document.getElementById("revealBtn").addEventListener("click",()=>{
+    const reason=prompt("Reason for revealing the contact identity (written to the audit log):"); if(!reason) return;
+    const name=Clarify.revealIdentity(r.id, REVIEWER, reason);
+    document.getElementById("revealOut").innerHTML=`Logged at ${fmtDate(Date.now())} — reason “${escapeHtml(reason)}”. Contact: <b>${escapeHtml(name)}</b>`;
+    renderMiniLog(); toast("Identity access logged");
+  });
+
+  document.querySelectorAll("[data-anom]").forEach(b=>b.addEventListener("click",()=>{
+    Clarify.flagAnomaly(r.id, b.dataset.anom, REVIEWER);
+    document.getElementById("anomOut").textContent="Flagged: "+b.dataset.anom+" — will appear on the published card.";
+    renderMiniLog(); toast("Anomaly flagged");
+  }));
+
+  document.querySelectorAll("textarea[data-cue]").forEach(t=>t.addEventListener("input",()=>{
+    const res=Clarify.lintCue(t.value); const el=document.getElementById("lint-"+t.dataset.cue);
+    if(!t.value.trim()){ el.textContent=""; return; }
+    el.className="lint "+(res.ok?"ok":"warn"); el.textContent=(res.ok?"✓ ":"⚠ ")+res.msg;
+  }));
+
+  document.getElementById("prefillBtn").addEventListener("click",()=>{
+    setVal('c-source',"The poster shows no verifiable identity or medical credential; the source cannot be confirmed.");
+    setVal('c-commercial',"Check whether the clip links to or promotes a product; if so, the aim may not be only to inform.");
+    setVal('c-authority',"Note any white coat, institutional backdrop or “expert” caption used to look official.");
+    setVal('c-uncertainty',"State plainly what lacks reliable medical evidence and any real safety risk to the user.");
+    setVal('c-next',"Suggest bringing the clip to a registered doctor before acting, ideally with a family member.");
+    toast("AI draft inserted — rewrite each cue in your own judgement");
+  });
+  function setVal(id,v){ const el=document.getElementById(id); el.value=v; el.dispatchEvent(new Event('input')); }
+
+  document.getElementById("publishBtn").addEventListener("click",()=>{
+    const cues={source:gv('c-source'),commercial:gv('c-commercial'),authority:gv('c-authority'),uncertainty:gv('c-uncertainty'),next:gv('c-next')};
+    if(Object.values(cues).some(v=>!v.trim())) return toast("All five cues must be filled before publishing.");
+    const bad=Object.entries(cues).filter(([,v])=>!Clarify.lintCue(v).ok);
+    if(bad.length) return toast("Remove verdict language from: "+bad.map(b=>b[0]).join(", "));
+    Clarify.publish(r.id,{publishedAt:Date.now(),reviewer:REVIEWER+" (community volunteer, health-comms trained)",aiAssisted:true,cues});
+    activeId=null; renderQueue();
+    document.getElementById("ws").innerHTML=`<div class="card center stack">
+      <h2>Published ✓</h2>
+      <p class="muted">The card returned to the user's dashboard. The data flow is closed:
+        submit → restricted review → human-approved publish → back to user → retention.</p>
+      <a class="btn secondary" href="my-requests.html">View it in the user dashboard →</a></div>`;
+    toast("Card published and returned to user");
+  });
+  function gv(id){ return document.getElementById(id).value; }
+}
+
+document.querySelectorAll("#filters .chip").forEach(c=>c.addEventListener("click",()=>{
+  document.querySelectorAll("#filters .chip").forEach(x=>x.classList.remove("active"));
+  c.classList.add("active"); filter=c.dataset.f; page=0; renderQueue();
+}));
+document.getElementById("qsearch").addEventListener("input",e=>{ search=e.target.value; page=0; renderQueue(); });
+document.getElementById("qsort").addEventListener("change",e=>{ sort=e.target.value; page=0; renderQueue(); });
+renderQueue();
+</script>
+</body>
+</html>

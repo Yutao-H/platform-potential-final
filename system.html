@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System &amp; governance — Clarify</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-page="system">
+<div id="chrome"></div>
+
+<main id="main">
+  <section class="section tight">
+    <div class="wrap reading">
+      <p class="eyebrow">Infrastructure logic</p>
+      <h1>One governed data flow, three roles.</h1>
+      <p class="lede">Clarify is built as a system, not a single page. A request crosses real role
+        boundaries, passes through governance gates, is processed by a human-in-the-loop review flow,
+        and is held only as long as a retention rule allows — with every step written to an
+        append-only audit log you can inspect below.</p>
+    </div>
+  </section>
+
+  <!-- DATA FLOW DIAGRAM -->
+  <section class="section tight">
+    <div class="wrap">
+      <h2>Data flow</h2>
+      <div class="card">
+        <svg class="diagram" viewBox="0 0 980 360" role="img" aria-label="Data flow diagram: user submits, restricted reviewer processes, card returns to user, then retention deletes.">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--teal)"></path>
+            </marker>
+          </defs>
+
+          <!-- user -->
+          <g>
+            <rect class="nodebox accent" x="20" y="120" width="180" height="120" rx="14"></rect>
+            <text class="lbl" x="110" y="158" text-anchor="middle" font-size="16">Older user / helper</text>
+            <text class="sub" x="110" y="182" text-anchor="middle" font-size="12">submit.html</text>
+            <text class="sub" x="110" y="204" text-anchor="middle" font-size="12">link OR screenshot</text>
+            <text class="sub" x="110" y="222" text-anchor="middle" font-size="12">+ optional note · consent</text>
+          </g>
+
+          <!-- gate: minimisation -->
+          <g>
+            <polygon class="gate" points="270,180 305,150 340,180 305,210"></polygon>
+            <text class="sub" x="305" y="184" text-anchor="middle" font-size="10">minimise</text>
+          </g>
+
+          <!-- reviewer -->
+          <g>
+            <rect class="nodebox accent" x="410" y="100" width="200" height="160" rx="14"></rect>
+            <text class="lbl" x="510" y="134" text-anchor="middle" font-size="16">Restricted reviewer</text>
+            <text class="sub" x="510" y="158" text-anchor="middle" font-size="12">reviewer.html</text>
+            <text class="sub" x="510" y="180" text-anchor="middle" font-size="12">evidence visible</text>
+            <text class="sub" x="510" y="198" text-anchor="middle" font-size="12">identity redacted</text>
+            <text class="sub" x="510" y="216" text-anchor="middle" font-size="12">AI summary assist</text>
+            <text class="sub" x="510" y="234" text-anchor="middle" font-size="12">human writes 5 cues</text>
+          </g>
+
+          <!-- gate: human approval -->
+          <g>
+            <polygon class="gate" points="680,180 715,150 750,180 715,210"></polygon>
+            <text class="sub" x="715" y="178" text-anchor="middle" font-size="9">human</text>
+            <text class="sub" x="715" y="190" text-anchor="middle" font-size="9">approve</text>
+          </g>
+
+          <!-- user gets card -->
+          <g>
+            <rect class="nodebox accent" x="800" y="120" width="160" height="120" rx="14"></rect>
+            <text class="lbl" x="880" y="158" text-anchor="middle" font-size="16">User sees card</text>
+            <text class="sub" x="880" y="182" text-anchor="middle" font-size="12">my-requests.html</text>
+            <text class="sub" x="880" y="204" text-anchor="middle" font-size="12">5 cues · no verdict</text>
+          </g>
+
+          <!-- governed store -->
+          <g>
+            <rect class="nodebox" x="240" y="285" width="500" height="56" rx="12"></rect>
+            <text class="lbl" x="490" y="312" text-anchor="middle" font-size="13">Governed store · app.js</text>
+            <text class="sub" x="490" y="330" text-anchor="middle" font-size="11">role visibility · 30-day retention · deletion · append-only audit log</text>
+          </g>
+
+          <!-- forward flows -->
+          <path class="flow" d="M200,180 L268,180"></path>
+          <path class="flow" d="M342,180 L408,180"></path>
+          <path class="flow" d="M610,180 L678,180"></path>
+          <path class="flow" d="M752,180 L798,180"></path>
+          <!-- store links -->
+          <path class="flow" d="M110,240 L110,313 L238,313" opacity=".5"></path>
+          <path class="flow" d="M510,260 L510,283" opacity=".5"></path>
+          <path class="flow" d="M880,240 L880,313 L742,313" opacity=".5"></path>
+          <!-- back flow: retention/erasure -->
+          <path class="flow back" d="M800,150 C650,40 350,40 200,150"></path>
+          <text class="sub" x="500" y="40" text-anchor="middle" font-size="12" fill="var(--cue-next)">retention auto-delete · user erasure (any time)</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIFECYCLE + GATES -->
+  <section class="section band">
+    <div class="wrap grid-2">
+      <div class="card reveal">
+        <h3>Request lifecycle</h3>
+        <ol class="steps" style="margin-top:10px;">
+          <li class="done"><span class="marker">1</span><div><b>submitted</b><span>Enters queue. Evidence minimised. Expiry set (+30 days).</span></div></li>
+          <li class="done"><span class="marker">2</span><div><b>in_review</b><span>Reviewer claims it. Identity stays redacted.</span></div></li>
+          <li class="done"><span class="marker">3</span><div><b>ready</b><span>Human publishes the five-cue card; it returns to the user.</span></div></li>
+          <li class="active"><span class="marker">⌫</span><div><b>deleted</b><span>Retention engine purges on expiry; or the user erases at any time.</span></div></li>
+        </ol>
+      </div>
+      <div class="card reveal">
+        <h3>Governance gates (enforced in code, not just policy)</h3>
+        <ul class="stack" style="padding-left:1.1em; margin:0;">
+          <li><b>No verdict field.</b> The card schema has no true/false slot, so the product cannot output one.</li>
+          <li><b>Human-in-the-loop.</b> A card cannot reach <code>ready</code> without a person publishing it.</li>
+          <li><b>Identity minimisation.</b> Reviewer view redacts identity; reveal requires a logged reason.</li>
+          <li><b>Retention by default.</b> Records carry an expiry and are purged automatically.</li>
+          <li><b>Erasure on demand.</b> The owner can delete or export at any time.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROLE MATRIX -->
+  <section class="section">
+    <div class="wrap">
+      <h2>Role-based visibility</h2>
+      <p class="muted reading">Each role sees only what its job requires. Redaction is implemented in <code>Clarify.reviewerView()</code> and demonstrated live in the reviewer workspace.</p>
+      <div class="card flat" style="overflow:auto; margin-top:16px;">
+        <table class="matrix">
+          <thead><tr><th>Field</th><th>Older user (owner)</th><th>Trusted helper</th><th>Reviewer (restricted)</th></tr></thead>
+          <tbody>
+            <tr><td>Evidence</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+            <tr><td>Description</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+            <tr><td>Contact identity</td><td class="yes">✓</td><td class="cond">✓ if helper-submitted</td><td class="cond">redacted; logged reveal only</td></tr>
+            <tr><td>Clarification card</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓ (authors it)</td></tr>
+            <tr><td>Other users' requests</td><td class="no">✗</td><td class="no">✗</td><td class="cond">only items in their queue</td></tr>
+            <tr><td>Audit log</td><td class="no">✗</td><td class="no">✗</td><td class="cond">recent events only</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIVE GOVERNANCE CONSOLE -->
+  <section class="section band">
+    <div class="wrap">
+      <h2>Live governance console</h2>
+      <p class="muted reading">This console reads the same governed store the rest of the prototype writes to.
+        It is how a steward would audit the system in a real deployment.</p>
+
+      <div class="grid-2" style="margin-top:18px; align-items:start;">
+        <div class="card">
+          <h3>Retention engine</h3>
+          <p class="muted">Records older than the retention limit are purged on every load and on demand.
+            Run it manually to watch storage limitation enforced.</p>
+          <div id="retInfo" class="notice" style="margin-top:8px;"></div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn sm" id="ageBtn">Age the demo request past its limit</button>
+            <button class="btn secondary sm" id="runRet">Run retention now</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Data controls</h3>
+          <p class="muted">Stewards cannot waive the no-verdict rule. They can, for the demo, reset state.</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn secondary sm" id="seedBtn">Reload demo data</button>
+            <button class="btn ghost sm" id="clearLogBtn">Clear audit log</button>
+            <button class="btn danger sm" id="wipeBtn">Wipe all demo data</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px;">
+        <h3>Append-only audit log</h3>
+        <p class="muted">Every state transition, identity reveal, anomaly flag, export, deletion and retention purge is recorded.</p>
+        <div class="log" id="fullLog" style="max-height:420px;" aria-label="Full audit log"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap"><span>Clarify · system &amp; governance</span><span>Prototype — no real data is collected.</span></div>
+</footer>
+
+<script src="assets/app.js"></script>
+<script src="assets/chrome.js"></script>
+<script>
+function renderLog(){ document.getElementById("fullLog").innerHTML = Clarify.logs().map(e=>
+  `<div><span class="t">${fmtDate(e.at)} ${fmtTime(e.at)}</span> · <span class="ev">${e.event}</span> · ${e.ref}${e.detail?' · '+escapeHtml(e.detail):''}</div>`).join("") || "<div>No events yet.</div>"; }
+
+function renderRet(){
+  const list=Clarify.all();
+  const next=list.filter(r=>r.expiresAt).sort((a,b)=>a.expiresAt-b.expiresAt)[0];
+  document.getElementById("retInfo").innerHTML = next
+    ? `Retention limit: <b>${Clarify.RETENTION_DAYS} days</b>. Next record to expire: <b>${next.id}</b> in ${daysLeft(next.expiresAt)} day(s).`
+    : `Retention limit: <b>${Clarify.RETENTION_DAYS} days</b>. No records currently stored.`;
+}
+
+document.getElementById("ageBtn").addEventListener("click",()=>{
+  const list=Clarify.all(); if(!list.length) return toast("No records to age.");
+  Clarify.update(list[0].id,{expiresAt:Date.now()-1000});
+  toast("Aged "+list[0].id+" past its retention limit"); renderRet();
+});
+document.getElementById("runRet").addEventListener("click",()=>{ Clarify.all(); renderRet(); renderLog(); toast("Retention engine ran"); });
+document.getElementById("seedBtn").addEventListener("click",()=>{ Clarify.seedIfEmpty(); renderRet(); renderLog(); toast("Demo data ensured"); });
+document.getElementById("clearLogBtn").addEventListener("click",()=>{ Clarify.clearLog(); renderLog(); toast("Audit log cleared"); });
+document.getElementById("wipeBtn").addEventListener("click",()=>{ if(confirm("Wipe all demo requests and the audit log?")){ localStorage.removeItem("clarify.requests.v2"); Clarify.clearLog(); renderRet(); renderLog(); toast("All demo data wiped"); }});
+
+renderRet(); renderLog();
+</script>
+</body>
+</html>

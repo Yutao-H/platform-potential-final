@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarify — Health clarification support for older Douyin users</title>
+<meta name="description" content="A web-based clarification support intervention for older Chinese Douyin users facing uncertain health information.">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-page="home">
+<div id="chrome"></div>
+
+<main id="main">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">A clarification-support intervention for older Douyin users</p>
+        <h1>You don't have to judge a health video on your own.</h1>
+        <p class="lede">
+          Send us the Douyin health clip you're unsure about. We won't tell you it's
+          <em>true</em> or <em>false</em> — instead a trained person returns a clear card explaining
+          where the information comes from, whether it's selling something, how it's dressed up to look
+          official, what's genuinely uncertain, and a safer next step you can take.
+        </p>
+        <div class="hero-actions">
+          <a class="btn" href="submit.html">Ask for clarification →</a>
+          <a class="btn secondary" href="system.html">See how the system works</a>
+        </div>
+        <div class="hero-note">
+          <b>What this is:</b> a lightweight, public-interest intervention that sits <em>beside</em> the
+          Douyin ecosystem. It is <b>not</b> a new short-video platform, <b>not</b> an automatic medical
+          fact-checker, and <b>never</b> lets AI decide the verdict. Every card is human-reviewed.
+        </div>
+      </div>
+
+      <!-- signature: a live preview of the clarification card -->
+      <div class="reveal in" aria-hidden="false">
+        <div class="clar">
+          <div class="banner">
+            <span class="no" aria-hidden="true">⊘</span>
+            <span><b>This card does not decide true or false.</b>
+              <small>It helps you see clearly, then decide for yourself.</small></span>
+          </div>
+          <div class="cue"><div class="dot t-source">S</div>
+            <div><div class="en">Source cues</div><h4>Who posted this?</h4>
+            <p>No real identity or medical credential is shown.</p></div></div>
+          <div class="cue"><div class="dot t-commercial">$</div>
+            <div><div class="en">Commercial cues</div><h4>Is something being sold?</h4>
+            <p>The clip links out to buy a supplement.</p></div></div>
+          <div class="cue"><div class="dot t-authority">A</div>
+            <div><div class="en">Authority packaging</div><h4>Dressed up as official?</h4>
+            <p>White coat and an “expert” caption — looks official, isn't.</p></div></div>
+          <div class="foot">
+            <span class="pill human">Human-reviewed</span>
+            <span class="pill ai">AI summary assist only</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- THE INEQUALITY -->
+  <section class="section band">
+    <div class="wrap reading center reveal">
+      <p class="eyebrow center">The inequality we address</p>
+      <h2>Older users carry the verification burden alone.</h2>
+      <p class="lede">
+        On a fast recommendation-driven feed, health claims arrive wrapped in authority cues and
+        commercial framing. Younger users built verification habits as the platforms grew up; many
+        older users did not. The work of deciding what to trust is silently pushed onto the people
+        least equipped to carry it. Clarify moves part of that burden back into a supported,
+        accountable, human-reviewed process.
+      </p>
+    </div>
+  </section>
+
+  <!-- ROLE CHOOSER -->
+  <section class="section">
+    <div class="wrap">
+      <p class="eyebrow">Choose your entry point</p>
+      <h2>Three roles, one governed data flow</h2>
+      <p class="muted reading">The reviewer is a restricted role for trained community volunteers. Each role sees only what it needs.</p>
+      <div class="roles" style="margin-top:24px;">
+        <a class="role reveal" href="submit.html" onclick="Clarify.setRole('older_user')">
+          <span class="icon" aria-hidden="true">🧓</span>
+          <b>Older user</b>
+          <span class="muted">You saw a health video you're unsure about and want a clear, low-effort explanation.</span>
+          <span class="go">Ask for clarification →</span>
+        </a>
+        <a class="role reveal" href="submit.html?helper=1" onclick="Clarify.setRole('trusted_helper')">
+          <span class="icon" aria-hidden="true">🤝</span>
+          <b>Trusted helper</b>
+          <span class="muted">An adult child, relative or community worker submitting on someone's behalf.</span>
+          <span class="go">Submit for someone →</span>
+        </a>
+        <a class="role reveal" href="reviewer.html" onclick="Clarify.setRole('reviewer')">
+          <span class="icon" aria-hidden="true">🔒</span>
+          <span class="restricted">RESTRICTED ROLE</span>
+          <b>Reviewer</b>
+          <span class="muted">A trained volunteer who reviews evidence and writes clarification cards under governance rules.</span>
+          <span class="go">Open reviewer workspace →</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOES / DOES NOT -->
+  <section class="section band">
+    <div class="wrap">
+      <h2 class="center">What the card does and does not do</h2>
+      <div class="grid-2" style="margin-top:26px;">
+        <div class="card reveal">
+          <h3 style="color:var(--cue-next)">It does</h3>
+          <ul class="stack" style="padding-left:1.1em; margin:0;">
+            <li>Name the <b>source cues</b> — who posted it, any real credentials.</li>
+            <li>Flag <b>commercial cues</b> — whether a product is being sold.</li>
+            <li>Identify <b>authority packaging</b> — white coats, “expert” captions.</li>
+            <li>State the <b>uncertainty</b> — what lacks reliable evidence.</li>
+            <li>Offer a <b>safer next step</b> — e.g. ask a registered doctor first.</li>
+          </ul>
+        </div>
+        <div class="card reveal">
+          <h3 style="color:var(--cue-commercial)">It does not</h3>
+          <ul class="stack" style="padding-left:1.1em; margin:0;">
+            <li>Issue a <b>true / false</b> verdict.</li>
+            <li>Make a <b>medical diagnosis</b> or replace a doctor.</li>
+            <li>Touch the <b>Douyin API</b> or scrape content.</li>
+            <li>Let <b>AI be the judge</b> — AI only drafts summaries; humans decide.</li>
+            <li>Require you to <b>upload a whole video</b> by default.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="section dark">
+    <div class="wrap center reading reveal">
+      <h2>See the whole system, not just a page.</h2>
+      <p class="muted">Submission, restricted review, human-approved publishing, retention and an
+        append-only audit log — all in one governed data flow. Walk through it on the system page.</p>
+      <div class="hero-actions" style="justify-content:center;">
+        <a class="btn" href="system.html">System &amp; governance →</a>
+        <a class="btn secondary" href="submit.html">Try a submission</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>Clarify · Platform Potentials MVS prototype · public-interest / community-supported</span>
+    <span>Prototype for demonstrating system logic. No real data is collected.</span>
+  </div>
+</footer>
+
+<script src="assets/app.js"></script>
+<script src="assets/chrome.js"></script>
+</body>
+</html>

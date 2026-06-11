@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My requests — Clarify</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-page="requests">
+<div id="chrome"></div>
+
+<main id="main" class="section">
+  <div class="wrap" style="max-width:840px;">
+    <p class="eyebrow">Your clarification requests</p>
+    <h1>My requests</h1>
+    <p class="muted">Track each request, its progress, and any clarification card that's ready.
+      Every request auto-deletes after 30 days, and you can delete or export your own data at any time.</p>
+
+    <div class="stat-row" id="stats" style="margin:24px 0;"></div>
+
+    <div id="newNote"></div>
+    <div id="list" class="stack"></div>
+    <div id="empty" class="card center" hidden>
+      <p>You haven't submitted a request yet.</p>
+      <a class="btn" href="submit.html">Make your first request →</a>
+    </div>
+  </div>
+</main>
+
+<script src="assets/app.js"></script>
+<script src="assets/chrome.js"></script>
+<script>
+function statusTag(s){ const m={submitted:['st-submitted','Submitted · awaiting review'],in_review:['st-review','In review'],ready:['st-ready','Card ready']}; const [c,l]=m[s]||m.submitted; return `<span class="status-tag ${c}">${l}</span>`; }
+
+function cueRow(type,en,title,text){ return `<div class="cue"><div class="dot t-${type}" aria-hidden="true">${{source:'S',commercial:'$',authority:'A',uncertain:'?',next:'→'}[type]}</div>
+  <div><div class="en">${en}</div><h4>${title}</h4><p>${escapeHtml(text)}</p></div></div>`; }
+
+function renderCard(r){
+  const c=r.card;
+  const flagged = !!r.anomaly;
+  const flagMsg = {broken_link:"The reviewer found the link unreachable — please resend a fresh screenshot.",
+    partial_evidence:"The screenshot was incomplete — the reviewer clarified only what was visible.",
+    needs_clinician:"This needs a real clinician — the card points you to professional help."}[r.anomaly];
+  return `<div class="clar ${flagged?'flagged':''}" role="article" aria-label="Clarification card">
+    <div class="banner"><span class="no" aria-hidden="true">⊘</span>
+      <span><b>This card does not decide true or false.</b><small>It helps you see clearly, then decide for yourself.</small></span></div>
+    ${flagged?`<div class="flag">⚑ ${flagMsg}</div>`:''}
+    <div class="head"><h3>Clarification card</h3><span class="meta">Request ${r.id} · published ${fmtDate(c.publishedAt)}</span></div>
+    ${cueRow('source','Source cues','Where did this come from?',c.cues.source)}
+    ${cueRow('commercial','Commercial cues','Is something being sold?',c.cues.commercial)}
+    ${cueRow('authority','Authority packaging','Is it dressed up as official?',c.cues.authority)}
+    ${cueRow('uncertain','Uncertainty','What is still unclear?',c.cues.uncertainty)}
+    ${cueRow('next','Safer next step','What you can do now',c.cues.next)}
+    <div class="foot"><span class="pill human">Human-reviewed</span>${c.aiAssisted?'<span class="pill ai">AI summary assist</span>':''}<span>Reviewer: ${escapeHtml(c.reviewer)}</span></div>
+  </div>`;
+}
+
+function timeline(r){
+  const order=['submitted','in_review','ready'], cur=order.indexOf(r.status);
+  const labels=[['Submitted','Your request entered the review queue; evidence stored minimally.'],
+    ['In review','A restricted reviewer is checking source, commercial and authority cues.'],
+    ['Card ready','Human review complete; a structured explanation is returned to you.']];
+  return `<ol class="steps" style="margin-top:6px;">`+labels.map((l,i)=>{const cls=i<cur?'done':(i===cur?'active':'');return `<li class="${cls}"><span class="marker">${i<cur?'✓':i+1}</span><div><b>${l[0]}</b><span>${l[1]}</span></div></li>`;}).join('')+`</ol>`;
+}
+
+function renderStats(){
+  const s=Clarify.stats();
+  document.getElementById("stats").innerHTML = [
+    [s.total,'Total requests'],[s.submitted,'Awaiting review'],[s.inReview,'In review'],[s.ready,'Cards ready']
+  ].map(([n,l])=>`<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join("");
+}
+
+function render(){
+  const list=Clarify.all();
+  document.getElementById("empty").hidden = list.length>0;
+  renderStats();
+  document.getElementById("list").innerHTML = list.map(r=>`
+    <div class="card stack" id="card-${r.id}">
+      <div style="display:flex; justify-content:space-between; gap:12px; align-items:start; flex-wrap:wrap;">
+        <div>
+          <div class="muted" style="font-size:.8rem;">Request ${r.id} · submitted ${fmtDate(r.createdAt)}</div>
+          <b>${r.evidenceType==='link'?'🔗 Douyin link':'📷 Screenshot'}:</b>
+          <span class="muted" style="word-break:break-all;">${escapeHtml(r.evidenceValue)}</span>
+          <div class="tag-row" style="margin-top:8px;">
+            <span class="pill muted">${r.category.replace('_',' ')}</span>
+            ${r.priority&&r.priority!=='routine'?`<span class="prio ${r.priority}">${r.priority}</span>`:''}
+            ${r.helperSubmitted?'<span class="pill muted">submitted by helper</span>':''}
+          </div>
+        </div>
+        ${statusTag(r.status)}
+      </div>
+      ${r.description?`<p class="muted">Your note: “${escapeHtml(r.description)}”</p>`:''}
+      ${r.status==='ready'?renderCard(r):timeline(r)}
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; border-top:1px solid var(--line); padding-top:14px;">
+        <span class="muted" style="font-size:.82rem;">⏳ Auto-deletes in ${daysLeft(r.expiresAt)} days</span>
+        <span style="flex:1;"></span>
+        <button class="btn ghost sm" data-export="${r.id}">Export my data</button>
+        <button class="btn danger sm" data-del="${r.id}">Delete</button>
+      </div>
+    </div>`).join("");
+
+  document.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>{ if(confirm("Delete this request? This cannot be undone.")){ Clarify.remove(b.dataset.del); render(); toast("Deleted"); }}));
+  document.querySelectorAll("[data-export]").forEach(b=>b.addEventListener("click",()=>{ Clarify.exportRequest(b.dataset.export); toast("Exported a JSON copy"); }));
+}
+
+(function(){
+  const fresh=qs("new");
+  if(fresh) document.getElementById("newNote").innerHTML =
+    `<div class="notice"><b>Request received (${fresh}).</b> A reviewer will see it in the reviewer workspace.
+     Want to watch the whole flow? Open <a href="reviewer.html">Reviewer</a>, review it and publish a card — it returns here.</div>`;
+  render();
+})();
+</script>
+</body>
+</html>

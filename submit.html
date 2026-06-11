@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask for clarification — Clarify</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-page="submit">
+<div id="chrome"></div>
+
+<main id="main" class="section">
+  <div class="wrap" style="max-width:760px;">
+    <p class="eyebrow" id="who">Start a clarification request</p>
+    <h1>Send us the video you're unsure about</h1>
+    <p class="muted">One piece of evidence is enough — a Douyin link <b>or</b> a screenshot. Everything else is optional.
+      We never open Douyin for you and never download the video.</p>
+
+    <div class="progress" aria-hidden="true" style="margin-top:30px;">
+      <span class="p active">Evidence</span>
+      <span class="p active">Context</span>
+      <span class="p active">Consent</span>
+    </div>
+
+    <form id="form" class="card stack" novalidate>
+      <!-- 1. evidence type -->
+      <div class="field">
+        <span class="qlabel">1 · What should we look at?</span>
+        <p class="hint">Pick one. We won't auto-fetch or store the full clip.</p>
+        <div class="choice" role="radiogroup" aria-label="Evidence type">
+          <div class="opt active" data-type="link" role="radio" aria-checked="true" tabindex="0">
+            <b>① Paste a link</b><small>Copy it from Douyin's “Share” menu</small>
+          </div>
+          <div class="opt" data-type="screenshot" role="radio" aria-checked="false" tabindex="0">
+            <b>② Upload a screenshot</b><small>A single still image is fine — no screen recording</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="field" id="linkField">
+        <label for="link">Douyin link</label>
+        <input type="url" id="link" placeholder="https://v.douyin.com/...">
+      </div>
+
+      <div class="field" id="shotField" hidden>
+        <span class="qlabel">Screenshot</span>
+        <p class="hint">This prototype does not actually upload files; it only demonstrates the entry point.</p>
+        <label class="dropzone" for="shot">📷 Choose a screenshot
+          <input type="file" id="shot" accept="image/*" style="display:none;"></label>
+        <p class="muted" id="shotName" style="font-size:.85rem;"></p>
+      </div>
+
+      <!-- 2. category + description -->
+      <div class="field">
+        <span class="qlabel">2 · What is the video about? (optional)</span>
+        <p class="hint">Helps the reviewer prioritise. You can skip this.</p>
+        <div class="chips" id="cats">
+          <button type="button" class="chip" data-cat="chronic_disease">Chronic disease</button>
+          <button type="button" class="chip" data-cat="supplement">Supplement / “cure”</button>
+          <button type="button" class="chip" data-cat="diet">Diet / food</button>
+          <button type="button" class="chip" data-cat="device">Health device</button>
+          <button type="button" class="chip" data-cat="general">Not sure</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="desc">Anything to add? (optional)</label>
+        <p class="hint">e.g. “It says you can stop your blood-pressure medication.” Leaving this blank is fine.</p>
+        <textarea id="desc" placeholder="You can leave this empty"></textarea>
+      </div>
+
+      <label class="consent" style="background:var(--cue-commercial-t); border-color:var(--cue-commercial);">
+        <input type="checkbox" id="urgent">
+        <span><b>This feels urgent.</b> Someone may act on it soon — for example, stop taking medicine or buy something today. (We will review urgent requests first.)</span>
+      </label>
+
+      <!-- 3. contact + granular consent -->
+      <div class="field">
+        <label for="name">How should the reviewer address you?</label>
+        <p class="hint">Only used if a reviewer needs to follow up. Hidden from reviewers by default; never public.</p>
+        <input type="text" id="name" placeholder="e.g. Ms. Chen / asking for my mother">
+      </div>
+
+      <label class="consent">
+        <input type="checkbox" id="consent">
+        <span><b>I understand</b> this is a public-interest prototype that keeps only the information it needs,
+          <b>auto-deletes after 30 days</b>, can be deleted by me at any time, and that a clarification card
+          <b>is not a medical diagnosis</b>. (See privacy plan, docs/04.)</span>
+      </label>
+
+      <label class="consent">
+        <input type="checkbox" id="followup">
+        <span>(Optional) A reviewer may reveal my name <b>only if a follow-up is needed</b>, and every such access is logged.</span>
+      </label>
+
+      <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        <button type="submit" class="btn" id="submitBtn">Submit request →</button>
+        <a class="btn ghost" href="index.html">Cancel</a>
+      </div>
+    </form>
+
+    <div class="notice" style="margin-top:24px;">
+      <b>Why not upload the whole video?</b><br>
+      A full upload would mean storing more sensitive data, risk capturing bystanders or private context,
+      and raise the effort for older users. A link or one screenshot is enough for a reviewer to understand
+      the problem. This is part of privacy-by-design.
+    </div>
+  </div>
+</main>
+
+<script src="assets/app.js"></script>
+<script src="assets/chrome.js"></script>
+<script>
+(function () {
+  const helper = qs("helper") === "1";
+  if (helper) { Clarify.setRole("trusted_helper"); document.getElementById("who").textContent = "Trusted helper · submitting for someone else"; }
+
+  let type = "link", category = "general";
+  const opts = document.querySelectorAll(".opt");
+  function pick(t){ type=t; opts.forEach(o=>{const on=o.dataset.type===t; o.classList.toggle("active",on); o.setAttribute("aria-checked",String(on));});
+    document.getElementById("linkField").hidden = t!=="link"; document.getElementById("shotField").hidden = t!=="screenshot"; }
+  opts.forEach(o=>{ o.addEventListener("click",()=>pick(o.dataset.type)); o.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(o.dataset.type);} }); });
+
+  document.querySelectorAll("#cats .chip").forEach(c => c.addEventListener("click", () => {
+    document.querySelectorAll("#cats .chip").forEach(x=>x.classList.remove("active"));
+    c.classList.add("active"); category = c.dataset.cat;
+  }));
+
+  const shot = document.getElementById("shot");
+  shot.addEventListener("change", () => { document.getElementById("shotName").textContent =
+    shot.files[0] ? "Selected: " + shot.files[0].name + " (prototype will not upload it)" : ""; });
+
+  document.getElementById("form").addEventListener("submit", e => {
+    e.preventDefault();
+    const link = document.getElementById("link").value.trim();
+    const desc = document.getElementById("desc").value.trim();
+    const name = document.getElementById("name").value.trim();
+    const consent = document.getElementById("consent").checked;
+    const followUpOk = document.getElementById("followup").checked;
+    if (type==="link" && !link) return toast("Paste a Douyin link, or switch to a screenshot.");
+    if (type==="screenshot" && !shot.files.length) return toast("Choose a screenshot, or switch to a link.");
+    if (!consent) return toast("Please tick the consent box to continue.");
+    const req = Clarify.create({
+      evidenceType: type, evidenceValue: type==="link" ? link : (shot.files[0]?shot.files[0].name:"screenshot.png"),
+      description: desc || null, category, contactName: name || "(not provided)",
+      contactConsent: consent, followUpOk, helperSubmitted: helper,
+      urgent: document.getElementById("urgent").checked
+    });
+    location.href = "my-requests.html?new=" + encodeURIComponent(req.id);
+  });
+})();
+</script>
+</body>
+</html>
